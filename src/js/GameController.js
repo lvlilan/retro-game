@@ -1,6 +1,7 @@
 import themes from './themes';
 import PositionedCharacter from './PositionedCharacter';
 import { generateTeam } from './generators';
+import { formatInfo } from './utils';
 import Bowman from './characters/Bowman';
 import Swordsman from './characters/Swordsman';
 import Magician from './characters/Magician';
@@ -17,12 +18,16 @@ export default class GameController {
     this.stateService = stateService;
     this.playerTeam = null;
     this.enemyTeam = null;
+    this.positionedCharacters = [];
   }
 
   init() {
     this.gamePlay.drawUi(themes.prairie);
     this.createTeams();
     this.drawTeams();
+
+    this.gamePlay.addCellEnterListener(this.onCellEnter.bind(this));
+    this.gamePlay.addCellLeaveListener(this.onCellLeave.bind(this));
   }
 
   createTeams() {
@@ -43,6 +48,7 @@ export default class GameController {
       positions.push(new PositionedCharacter(character, enemyPositions[i]));
     });
 
+    this.positionedCharacters = positions;
     this.gamePlay.redrawPositions(positions);
   }
 
@@ -65,18 +71,19 @@ export default class GameController {
     return positions;
   }
 
+  onCellEnter(index) {
+    const positioned = this.positionedCharacters.find((p) => p.position === index);
+    if (positioned) {
+      this.gamePlay.showCellTooltip(formatInfo(positioned.character), index);
+    }
+  }
+
+  onCellLeave(index) {
+    this.gamePlay.hideCellTooltip(index);
+  }
+
   // eslint-disable-next-line no-unused-vars
   onCellClick(index) {
     // TODO: block 4
-  }
-
-  // eslint-disable-next-line no-unused-vars
-  onCellEnter(index) {
-    // TODO: block 3
-  }
-
-  // eslint-disable-next-line no-unused-vars
-  onCellLeave(index) {
-    // TODO: block 3
   }
 }

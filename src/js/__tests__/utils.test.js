@@ -1,4 +1,5 @@
-import { calcTileType, calcHealthLevel } from '../utils';
+import { calcTileType, calcHealthLevel, formatInfo } from '../utils';
+import Bowman from '../characters/Bowman';
 
 describe('calcTileType', () => {
   const size = 8;
@@ -29,5 +30,17 @@ describe('calcHealthLevel', () => {
   test('high при health >= 50', () => {
     expect(calcHealthLevel(50)).toBe('high');
     expect(calcHealthLevel(100)).toBe('high');
+  });
+});
+
+describe('formatInfo', () => {
+  test('возвращает строку с эмодзи', () => {
+    const bowman = new Bowman(2);
+    bowman.attack = 25;
+    bowman.defence = 25;
+    bowman.health = 50;
+
+    const result = formatInfo(bowman);
+    expect(result).toBe('🎖2 ⚔25 🛡25 ❤50');
   });
 });

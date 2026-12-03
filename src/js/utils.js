@@ -48,3 +48,7 @@ export function calcHealthLevel(health) {
 
   return 'high';
 }
+
+export function formatInfo(character) {
+  return `🎖${character.level} ⚔${character.attack} 🛡${character.defence} ❤${character.health}`;
+}
