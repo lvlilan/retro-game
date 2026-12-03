@@ -3,6 +3,7 @@ import PositionedCharacter from './PositionedCharacter';
 import { generateTeam } from './generators';
 import { formatInfo } from './utils';
 import GameState from './GameState';
+import GamePlay from './GamePlay';
 import Bowman from './characters/Bowman';
 import Swordsman from './characters/Swordsman';
 import Magician from './characters/Magician';
@@ -100,12 +101,12 @@ export default class GameController {
     const positioned = this.positionedCharacters.find((p) => p.position === index);
 
     if (!positioned) {
-      this.gamePlay.showError('Выберите персонажа');
+      GamePlay.showError('Выберите персонажа');
       return;
     }
 
     if (!this.isPlayerCharacter(positioned.character)) {
-      this.gamePlay.showError('Это персонаж соперника');
+      GamePlay.showError('Это персонаж соперника');
       return;
     }
 
