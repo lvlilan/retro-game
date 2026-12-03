@@ -38,6 +38,8 @@ export default class GameController {
     this.gamePlay.addCellLeaveListener(this.onCellLeave.bind(this));
     this.gamePlay.addCellClickListener(this.onCellClick.bind(this));
     this.gamePlay.addNewGameListener(this.onNewGame.bind(this));
+    this.gamePlay.addSaveGameListener(this.onSaveGame.bind(this));
+    this.gamePlay.addLoadGameListener(this.onLoadGame.bind(this));
   }
 
   createTeams() {
@@ -197,6 +199,28 @@ export default class GameController {
     this.gamePlay.drawUi(themes.prairie);
     this.createTeams();
     this.drawTeams();
+  }
+
+  onSaveGame() {
+    this.state.positionedCharacters = this.positionedCharacters;
+    this.state.currentLevel = this.currentLevel;
+    this.stateService.save(this.state);
+    GamePlay.showMessage('Игра сохранена');
+  }
+
+  onLoadGame() {
+    try {
+      const loaded = this.stateService.load();
+      this.state = GameState.from(loaded);
+      this.positionedCharacters = this.state.positionedCharacters || [];
+      this.currentLevel = this.state.currentLevel || 1;
+      this.selectedCharacter = null;
+      this.gamePlay.drawUi(THEMES[this.currentLevel - 1]);
+      this.gamePlay.redrawPositions(this.positionedCharacters);
+      GamePlay.showMessage('Игра загружена');
+    } catch (e) {
+      GamePlay.showError('Не удалось загрузить игру');
+    }
   }
 
   moveCharacter(positioned, toIndex) {

@@ -5,9 +5,9 @@ export default class GameState {
     this.maxScore = 0;
     this.currentScore = 0;
     this.gameOver = false;
+    this.positionedCharacters = [];
   }
 
-  // eslint-disable-next-line no-unused-vars
   static from(object) {
     const state = new GameState();
     if (object) {
@@ -16,6 +16,9 @@ export default class GameState {
       if (object.maxScore) state.maxScore = object.maxScore;
       if (object.currentScore) state.currentScore = object.currentScore;
       if (object.gameOver) state.gameOver = object.gameOver;
+      if (object.positionedCharacters) {
+        state.positionedCharacters = object.positionedCharacters;
+      }
     }
     return state;
   }
