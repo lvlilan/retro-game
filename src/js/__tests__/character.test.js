@@ -66,3 +66,30 @@ describe('Character stats', () => {
     expect(c.type).toBe('daemon');
   });
 });
+
+describe('Character levelUp', () => {
+  test('повышает уровень и здоровье', () => {
+    const bowman = new Bowman(1);
+    bowman.health = 10;
+    bowman.levelUp();
+    expect(bowman.level).toBe(2);
+    expect(bowman.health).toBe(90);
+  });
+
+  test('health не больше 100', () => {
+    const bowman = new Bowman(1);
+    bowman.health = 50;
+    bowman.levelUp();
+    expect(bowman.health).toBe(100);
+  });
+
+  test('attack и defence увеличиваются', () => {
+    const bowman = new Bowman(1);
+    bowman.health = 50;
+    const oldAttack = bowman.attack;
+    const oldDefence = bowman.defence;
+    bowman.levelUp();
+    expect(bowman.attack).toBeGreaterThanOrEqual(oldAttack);
+    expect(bowman.defence).toBeGreaterThanOrEqual(oldDefence);
+  });
+});
