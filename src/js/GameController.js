@@ -37,6 +37,7 @@ export default class GameController {
     this.gamePlay.addCellEnterListener(this.onCellEnter.bind(this));
     this.gamePlay.addCellLeaveListener(this.onCellLeave.bind(this));
     this.gamePlay.addCellClickListener(this.onCellClick.bind(this));
+    this.gamePlay.addNewGameListener(this.onNewGame.bind(this));
   }
 
   createTeams() {
@@ -131,6 +132,10 @@ export default class GameController {
   }
 
   onCellClick(index) {
+    if (this.state.gameOver) {
+      return;
+    }
+
     if (this.state.currentPlayer !== 'player') {
       return;
     }
@@ -184,6 +189,16 @@ export default class GameController {
     this.gamePlay.selectCell(index, 'yellow');
   }
 
+  onNewGame() {
+    this.state = new GameState();
+    this.currentLevel = 1;
+    this.selectedCharacter = null;
+    this.positionedCharacters = [];
+    this.gamePlay.drawUi(themes.prairie);
+    this.createTeams();
+    this.drawTeams();
+  }
+
   moveCharacter(positioned, toIndex) {
     this.gamePlay.deselectCell(positioned.position);
     positioned.position = toIndex;
@@ -211,7 +226,7 @@ export default class GameController {
 
       this.checkGameEnd();
 
-      if (this.state.currentPlayer === 'player' && this.positionedCharacters.length > 0) {
+      if (!this.state.gameOver && this.positionedCharacters.length > 0) {
         this.state.currentPlayer = 'computer';
         this.computerTurn();
       }
@@ -219,11 +234,15 @@ export default class GameController {
   }
 
   computerTurn() {
-    if (this.state.currentPlayer !== 'computer') {
+    if (this.state.currentPlayer !== 'computer' || this.state.gameOver) {
       return;
     }
 
     setTimeout(() => {
+      if (this.state.gameOver) {
+        return;
+      }
+
       const enemies = this.positionedCharacters.filter(
         (p) => !this.isPlayerCharacter(p.character),
       );
@@ -289,7 +308,7 @@ export default class GameController {
 
       this.checkGameEnd();
 
-      if (this.state.currentPlayer === 'computer' && this.positionedCharacters.length > 0) {
+      if (!this.state.gameOver) {
         this.state.currentPlayer = 'player';
       }
     });
@@ -305,6 +324,7 @@ export default class GameController {
 
     if (enemies.length === 0) {
       if (players.length === 0) {
+        this.state.gameOver = true;
         GamePlay.showMessage('Ничья!');
         return;
       }
@@ -313,12 +333,14 @@ export default class GameController {
       this.currentLevel = (this.currentLevel || 1) + 1;
 
       if (this.currentLevel > 4) {
+        this.state.gameOver = true;
         GamePlay.showMessage('Вы прошли все уровни!');
         return;
       }
 
       this.startNewLevel();
     } else if (players.length === 0) {
+      this.state.gameOver = true;
       GamePlay.showError('Вы проиграли!');
     }
   }
