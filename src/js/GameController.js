@@ -2,6 +2,7 @@ import themes from './themes';
 import PositionedCharacter from './PositionedCharacter';
 import { generateTeam } from './generators';
 import { formatInfo } from './utils';
+import GameState from './GameState';
 import Bowman from './characters/Bowman';
 import Swordsman from './characters/Swordsman';
 import Magician from './characters/Magician';
@@ -19,6 +20,8 @@ export default class GameController {
     this.playerTeam = null;
     this.enemyTeam = null;
     this.positionedCharacters = [];
+    this.state = new GameState();
+    this.selectedCharacter = null;
   }
 
   init() {
@@ -28,6 +31,7 @@ export default class GameController {
 
     this.gamePlay.addCellEnterListener(this.onCellEnter.bind(this));
     this.gamePlay.addCellLeaveListener(this.onCellLeave.bind(this));
+    this.gamePlay.addCellClickListener(this.onCellClick.bind(this));
   }
 
   createTeams() {
@@ -71,6 +75,12 @@ export default class GameController {
     return positions;
   }
 
+  isPlayerCharacter(character) {
+    return character instanceof Bowman
+      || character instanceof Swordsman
+      || character instanceof Magician;
+  }
+
   onCellEnter(index) {
     const positioned = this.positionedCharacters.find((p) => p.position === index);
     if (positioned) {
@@ -82,8 +92,28 @@ export default class GameController {
     this.gamePlay.hideCellTooltip(index);
   }
 
-  // eslint-disable-next-line no-unused-vars
   onCellClick(index) {
-    // TODO: block 4
+    if (this.state.currentPlayer !== 'player') {
+      return;
+    }
+
+    const positioned = this.positionedCharacters.find((p) => p.position === index);
+
+    if (!positioned) {
+      this.gamePlay.showError('Выберите персонажа');
+      return;
+    }
+
+    if (!this.isPlayerCharacter(positioned.character)) {
+      this.gamePlay.showError('Это персонаж соперника');
+      return;
+    }
+
+    if (this.selectedCharacter) {
+      this.gamePlay.deselectCell(this.selectedCharacter.position);
+    }
+
+    this.selectedCharacter = positioned;
+    this.gamePlay.selectCell(index, 'yellow');
   }
 }
