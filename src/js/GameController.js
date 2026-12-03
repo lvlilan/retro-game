@@ -15,6 +15,7 @@ import Daemon from './characters/Daemon';
 const playerTypes = [Bowman, Swordsman, Magician];
 const enemyTypes = [Vampire, Undead, Daemon];
 const BOARD_SIZE = 8;
+const THEMES = ['prairie', 'desert', 'arctic', 'mountain'];
 
 export default class GameController {
   constructor(gamePlay, stateService) {
@@ -25,6 +26,7 @@ export default class GameController {
     this.positionedCharacters = [];
     this.state = new GameState();
     this.selectedCharacter = null;
+    this.currentLevel = 1;
   }
 
   init() {
@@ -38,8 +40,8 @@ export default class GameController {
   }
 
   createTeams() {
-    this.playerTeam = generateTeam(playerTypes, 1, 4);
-    this.enemyTeam = generateTeam(enemyTypes, 1, 4);
+    this.playerTeam = generateTeam(playerTypes, this.currentLevel, 4);
+    this.enemyTeam = generateTeam(enemyTypes, this.currentLevel, 4);
   }
 
   drawTeams() {
@@ -206,8 +208,13 @@ export default class GameController {
       }
       this.gamePlay.redrawPositions(this.positionedCharacters);
       this.selectedCharacter = null;
-      this.state.currentPlayer = 'computer';
-      this.computerTurn();
+
+      this.checkGameEnd();
+
+      if (this.state.currentPlayer === 'player' && this.positionedCharacters.length > 0) {
+        this.state.currentPlayer = 'computer';
+        this.computerTurn();
+      }
     });
   }
 
@@ -279,7 +286,51 @@ export default class GameController {
         );
       }
       this.gamePlay.redrawPositions(this.positionedCharacters);
-      this.state.currentPlayer = 'player';
+
+      this.checkGameEnd();
+
+      if (this.state.currentPlayer === 'computer' && this.positionedCharacters.length > 0) {
+        this.state.currentPlayer = 'player';
+      }
     });
+  }
+
+  checkGameEnd() {
+    const enemies = this.positionedCharacters.filter(
+      (p) => !this.isPlayerCharacter(p.character),
+    );
+    const players = this.positionedCharacters.filter(
+      (p) => this.isPlayerCharacter(p.character),
+    );
+
+    if (enemies.length === 0) {
+      if (players.length === 0) {
+        GamePlay.showMessage('Ничья!');
+        return;
+      }
+
+      players.forEach((p) => p.character.levelUp());
+      this.currentLevel = (this.currentLevel || 1) + 1;
+
+      if (this.currentLevel > 4) {
+        GamePlay.showMessage('Вы прошли все уровни!');
+        return;
+      }
+
+      this.startNewLevel();
+    } else if (players.length === 0) {
+      GamePlay.showError('Вы проиграли!');
+    }
+  }
+
+  startNewLevel() {
+    const theme = THEMES[this.currentLevel - 1];
+
+    this.gamePlay.drawUi(theme);
+    this.createTeams();
+    this.drawTeams();
+
+    this.selectedCharacter = null;
+    this.state.currentPlayer = 'player';
   }
 }
