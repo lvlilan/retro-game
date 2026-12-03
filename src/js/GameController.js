@@ -1,7 +1,8 @@
 import themes from './themes';
 import PositionedCharacter from './PositionedCharacter';
 import { generateTeam } from './generators';
-import { formatInfo } from './utils';
+import { formatInfo, canMove, canAttack } from './utils';
+import cursors from './cursors';
 import GameState from './GameState';
 import GamePlay from './GamePlay';
 import Bowman from './characters/Bowman';
@@ -84,13 +85,47 @@ export default class GameController {
 
   onCellEnter(index) {
     const positioned = this.positionedCharacters.find((p) => p.position === index);
+
     if (positioned) {
       this.gamePlay.showCellTooltip(formatInfo(positioned.character), index);
+    }
+
+    if (!this.selectedCharacter) {
+      return;
+    }
+
+    const { character, position } = this.selectedCharacter;
+
+    if (index === position) {
+      return;
+    }
+
+    if (positioned) {
+      if (this.isPlayerCharacter(positioned.character)) {
+        this.gamePlay.setCursor(cursors.pointer);
+        this.gamePlay.deselectCell(index);
+      } else if (canAttack(character, position, index, 8)) {
+        this.gamePlay.setCursor(cursors.crosshair);
+        this.gamePlay.selectCell(index, 'red');
+      } else {
+        this.gamePlay.setCursor(cursors.notallowed);
+      }
+    } else if (canMove(character, position, index, 8)) {
+      this.gamePlay.setCursor(cursors.pointer);
+      this.gamePlay.selectCell(index, 'green');
+    } else {
+      this.gamePlay.setCursor(cursors.notallowed);
     }
   }
 
   onCellLeave(index) {
     this.gamePlay.hideCellTooltip(index);
+
+    if (this.selectedCharacter && this.selectedCharacter.position !== index) {
+      this.gamePlay.deselectCell(index);
+    }
+
+    this.gamePlay.setCursor(cursors.auto);
   }
 
   onCellClick(index) {

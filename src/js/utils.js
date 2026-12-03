@@ -52,3 +52,45 @@ export function calcHealthLevel(health) {
 export function formatInfo(character) {
   return `🎖${character.level} ⚔${character.attack} 🛡${character.defence} ❤${character.health}`;
 }
+
+export function getDistance(index1, index2, boardSize) {
+  const row1 = Math.floor(index1 / boardSize);
+  const col1 = index1 % boardSize;
+  const row2 = Math.floor(index2 / boardSize);
+  const col2 = index2 % boardSize;
+
+  const rowDiff = Math.abs(row1 - row2);
+  const colDiff = Math.abs(col1 - col2);
+
+  if (rowDiff === 0 || colDiff === 0 || rowDiff === colDiff) {
+    return Math.max(rowDiff, colDiff);
+  }
+
+  return Infinity;
+}
+
+export function canMove(character, from, to, boardSize) {
+  const distance = getDistance(from, to, boardSize);
+  const movementRange = {
+    swordsman: 4,
+    undead: 4,
+    bowman: 2,
+    vampire: 2,
+    magician: 1,
+    daemon: 1,
+  };
+  return distance > 0 && distance <= movementRange[character.type];
+}
+
+export function canAttack(character, from, to, boardSize) {
+  const distance = getDistance(from, to, boardSize);
+  const attackRange = {
+    swordsman: 1,
+    undead: 1,
+    bowman: 2,
+    vampire: 2,
+    magician: 4,
+    daemon: 4,
+  };
+  return distance > 0 && distance <= attackRange[character.type];
+}
