@@ -14,6 +14,7 @@ import Daemon from './characters/Daemon';
 
 const playerTypes = [Bowman, Swordsman, Magician];
 const enemyTypes = [Vampire, Undead, Daemon];
+const BOARD_SIZE = 8;
 
 export default class GameController {
   constructor(gamePlay, stateService) {
@@ -59,14 +60,13 @@ export default class GameController {
   }
 
   getRandomPositions(count, columns) {
-    const boardSize = 8;
     const positions = [];
     const used = new Set();
 
     while (positions.length < count) {
-      const row = Math.floor(Math.random() * boardSize);
+      const row = Math.floor(Math.random() * BOARD_SIZE);
       const col = columns[Math.floor(Math.random() * columns.length)];
-      const index = row * boardSize + col;
+      const index = row * BOARD_SIZE + col;
 
       if (!used.has(index)) {
         used.add(index);
@@ -104,13 +104,13 @@ export default class GameController {
       if (this.isPlayerCharacter(positioned.character)) {
         this.gamePlay.setCursor(cursors.pointer);
         this.gamePlay.deselectCell(index);
-      } else if (canAttack(character, position, index, 8)) {
+      } else if (canAttack(character, position, index, BOARD_SIZE)) {
         this.gamePlay.setCursor(cursors.crosshair);
         this.gamePlay.selectCell(index, 'red');
       } else {
         this.gamePlay.setCursor(cursors.notallowed);
       }
-    } else if (canMove(character, position, index, 8)) {
+    } else if (canMove(character, position, index, BOARD_SIZE)) {
       this.gamePlay.setCursor(cursors.pointer);
       this.gamePlay.selectCell(index, 'green');
     } else {
@@ -135,6 +135,39 @@ export default class GameController {
 
     const positioned = this.positionedCharacters.find((p) => p.position === index);
 
+    if (this.selectedCharacter) {
+      if (positioned) {
+        if (this.isPlayerCharacter(positioned.character)) {
+          this.gamePlay.deselectCell(this.selectedCharacter.position);
+          this.selectedCharacter = positioned;
+          this.gamePlay.selectCell(index, 'yellow');
+        } else if (canAttack(
+          this.selectedCharacter.character,
+          this.selectedCharacter.position,
+          index,
+          BOARD_SIZE,
+        )) {
+          this.attack(this.selectedCharacter, positioned);
+        } else {
+          GamePlay.showError('Нельзя атаковать этого персонажа');
+        }
+        return;
+      }
+
+      if (canMove(
+        this.selectedCharacter.character,
+        this.selectedCharacter.position,
+        index,
+        BOARD_SIZE,
+      )) {
+        this.moveCharacter(this.selectedCharacter, index);
+        return;
+      }
+
+      GamePlay.showError('Нельзя переместиться на эту клетку');
+      return;
+    }
+
     if (!positioned) {
       GamePlay.showError('Выберите персонажа');
       return;
@@ -145,11 +178,108 @@ export default class GameController {
       return;
     }
 
-    if (this.selectedCharacter) {
-      this.gamePlay.deselectCell(this.selectedCharacter.position);
-    }
-
     this.selectedCharacter = positioned;
     this.gamePlay.selectCell(index, 'yellow');
+  }
+
+  moveCharacter(positioned, toIndex) {
+    this.gamePlay.deselectCell(positioned.position);
+    positioned.position = toIndex;
+    this.gamePlay.redrawPositions(this.positionedCharacters);
+    this.selectedCharacter = null;
+    this.state.currentPlayer = 'computer';
+    this.computerTurn();
+  }
+
+  attack(attacker, target) {
+    const damage = Math.max(
+      attacker.character.attack - target.character.defence,
+      attacker.character.attack * 0.1,
+    );
+    target.character.health -= damage;
+
+    this.gamePlay.showDamage(target.position, damage).then(() => {
+      if (target.character.health <= 0) {
+        this.positionedCharacters = this.positionedCharacters.filter(
+          (p) => p !== target,
+        );
+      }
+      this.gamePlay.redrawPositions(this.positionedCharacters);
+      this.selectedCharacter = null;
+      this.state.currentPlayer = 'computer';
+      this.computerTurn();
+    });
+  }
+
+  computerTurn() {
+    if (this.state.currentPlayer !== 'computer') {
+      return;
+    }
+
+    setTimeout(() => {
+      const enemies = this.positionedCharacters.filter(
+        (p) => !this.isPlayerCharacter(p.character),
+      );
+      const players = this.positionedCharacters.filter(
+        (p) => this.isPlayerCharacter(p.character),
+      );
+
+      if (enemies.length === 0 || players.length === 0) {
+        return;
+      }
+
+      for (const enemy of enemies) {
+        for (const player of players) {
+          if (canAttack(enemy.character, enemy.position, player.position, BOARD_SIZE)) {
+            this.enemyAttack(enemy, player);
+            return;
+          }
+        }
+      }
+
+      const enemy = enemies[Math.floor(Math.random() * enemies.length)];
+      const target = players[Math.floor(Math.random() * players.length)];
+
+      const targetRow = Math.floor(target.position / BOARD_SIZE);
+      const targetCol = target.position % BOARD_SIZE;
+      const enemyRow = Math.floor(enemy.position / BOARD_SIZE);
+      const enemyCol = enemy.position % BOARD_SIZE;
+
+      const rowDiff = Math.sign(targetRow - enemyRow);
+      const colDiff = Math.sign(targetCol - enemyCol);
+
+      const newRow = enemyRow + rowDiff;
+      const newCol = enemyCol + colDiff;
+      const newIndex = newRow * BOARD_SIZE + newCol;
+
+      const occupied = this.positionedCharacters.some((p) => p.position === newIndex);
+      const inBounds = newRow >= 0 && newRow < BOARD_SIZE
+        && newCol >= 0 && newCol < BOARD_SIZE;
+
+      if (!occupied && inBounds) {
+        enemy.position = newIndex;
+        this.gamePlay.redrawPositions(this.positionedCharacters);
+      }
+
+      this.state.currentPlayer = 'player';
+    }, 500);
+  }
+
+  enemyAttack(attacker, target) {
+    const damage = Math.max(
+      attacker.character.attack - target.character.defence,
+      attacker.character.attack * 0.1,
+    );
+    target.character.health -= damage;
+
+    this.gamePlay.showDamage(target.position, damage).then(() => {
+      if (target.character.health <= 0) {
+        this.positionedCharacters = this.positionedCharacters.filter(
+          (p) => p !== target,
+        );
+      }
+      this.gamePlay.redrawPositions(this.positionedCharacters);
+      this.state.currentPlayer = 'player';
+    });
   }
 }

@@ -3,11 +3,12 @@ module.exports = {
   extends: 'airbnb-base',
   parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
   rules: {
-    'no-alert': 'off' ,
+    'no-alert': 'off',
     'no-plusplus': 'off',
     'class-methods-use-this': 'off',
     'linebreak-style': 'off',
     'no-restricted-syntax': 'off',
     'no-console': 'off',
+    'no-param-reassign': ['error', { props: false }],
   },
 };
